@@ -1,0 +1,2 @@
+ALTER TABLE apartments ADD COLUMN IF NOT EXISTS observacao TEXT;
+ALTER TABLE governance_logs ADD COLUMN IF NOT EXISTS observacao TEXT;

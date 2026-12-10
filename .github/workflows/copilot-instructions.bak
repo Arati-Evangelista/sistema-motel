@@ -1,0 +1,56 @@
+# Instruções de Arquitetura e Desenvolvimento — Sistema de Motel (Rust + React/Inertia)
+
+Este arquivo define os padrões arquiteturais, convenções de código, regras de negócio e critérios de qualidade que devem ser seguidos estritamente em todas as alterações deste repositório.
+
+---
+
+## 1. Princípios Fundamentais
+
+- **Aplicação Web Integrada:** O backend em Rust atende as rotas HTTP, executa as regras de negócio, valida autorizações e renderiza a interface React 19 através do protocolo **Inertia.js** (sem criar uma SPA desacoplada nem API REST paralela para navegação comum).
+- **Servidor como Fonte de Verdade:** Autorização, cálculo de tarifas, baixa de estoque, validação de entrada e isolamento multiempresa ocorrem sempre no backend Rust. Controles no frontend são apenas visuais.
+- **Idioma e Formatação:** Todos os textos da interface, mensagens de retorno, validações e formatos monetários/temporais seguem o padrão **pt-BR** (`R$`, `dd/mm/aaaa`, `HH:mm`).
+- **Coesão e Reaproveitamento:** Agrupe o código por responsabilidade de domínio e reutilize componentes React, funções puras e serviços Rust existentes antes de adicionar novas dependências.
+- **Evolução Segura do Banco:** Evolua o schema exclusivamente via migrations SQL versionadas (`migrations/`). Nunca edite migrations já aplicadas.
+
+---
+
+## 2. Stack Tecnológica
+
+| Camada | Tecnologia |
+|---|---|
+| Backend | Rust (Edition 2021+), Axum / Tokio |
+| Banco de Dados | PostgreSQL (via `sqlx` com queries parametrizadas e transações explícitas) |
+| Precisão Monetária e Temporal | `rust_decimal` (`Decimal`) e `chrono` (`DateTime<Utc>`) |
+| Frontend | React 19, Inertia.js (`@inertiajs/react`) |
+| Estilização | CSS Global em `resources/css/app.css` com tokens `:root` (sem Tailwind ou CSS-in-JS) |
+| Build Frontend | Vite + plugin React |
+| Testes Backend | `cargo test` (testes unitários e de integração com PostgreSQL) |
+| Testes Frontend | Node.js test runner (`node --test tests/js/*.test.js`) |
+
+---
+
+## 3. Estrutura de Pastas
+
+Organize os arquivos respeitando estritamente o papel de cada camada:
+
+```text
+├── migrations/                  # Migrations SQL versionadas do PostgreSQL
+├── src/
+│   ├── main.rs                  # Inicialização do servidor, pool PgPool e middlewares
+│   ├── routes/                  # Definição de rotas web e grupos de middleware
+│   ├── http/
+│   │   ├── handlers/            # Handlers HTTP (entrada, validação, transação e resposta Inertia/Redirect)
+│   │   └── middleware/          # Autenticação de sessão, contexto do tenant e permissões
+│   ├── domain/                  # Structs de domínio, entidades e DTOs serializados para Inertia
+│   └── support/                 # Serviços puros de regra de negócio (cálculo tarifário, relatórios, helpers Inertia)
+├── resources/
+│   ├── css/
+│   │   └── app.css              # Folha de estilos global e tokens CSS customizados
+│   ├── js/
+│   │   ├── app.js               # Ponto de entrada Inertia.js (resolve Pages/**/*.jsx)
+│   │   ├── Pages/               # Páginas React organizadas por contexto (ex: Pages/Motel/Panel.jsx)
+│   │   ├── Components/          # Componentes React compartilhados
+│   │   └── lib/                 # Funções puras frontend (formatação BRL, duração, layout de impressão)
+│   └── views/                   # Template HTML raiz do Inertia
+└── tests/
+    └── js/                      # Testes unitários das funções puras em resources/js/lib
